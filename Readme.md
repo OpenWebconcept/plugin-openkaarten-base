@@ -111,6 +111,21 @@ For each datalayer a tooltip can be created. The tooltip can be customized by se
 
 A tooltip image (URL and alt text) can be configured per datalayer in the "Tooltip configuration" metabox. Only one image is supported per datalayer; the image is always rendered as the first item in the tooltip, above any other sortable tooltip items.
 
+### Using source fields in the title and tooltip ###
+Source fields can be used in the title field mapping and in the tooltip by placing the field name in brackets, e.g. `{name}`. In the tooltip, only fields that are set to show can be used.
+
+For nested values, use dot notation, to any depth. For example, with the properties below `{payment.cost}` shows `0.5` and `{location.address.city}` shows `Noordwijk`. Numeric segments select an item of a list, e.g. `{units.0.floor}`.
+
+```json
+{
+  "payment": { "cost": 0.5, "currency": "EUR" },
+  "location": { "address": { "city": "Noordwijk" } },
+  "units": [ { "floor": 0 } ]
+}
+```
+
+A token that points to a missing value, a list or an object is replaced by an empty text. Boolean values are shown as `true` or `false`.
+
 ### Deleting datalayers and locations
 Datalayers and locations can be deleted via the WordPress admin panel. Go to the Datalayers or Locations menu, hover over the datalayer or location you want to delete and click on the 'Trash' link. If a datalayer is deleted, all connected locations will also be deleted.
 

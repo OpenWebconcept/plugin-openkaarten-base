@@ -442,6 +442,7 @@ class Locations {
 
 		$source_fields      = get_post_meta( $datalayer_id, 'source_fields', true );
 		$datalayer_url_type = get_post_meta( $datalayer_id, 'datalayer_url_type', true ) ? : 'import';
+		$fields             = [];
 
 		if ( ! empty( $source_fields ) ) {
 			foreach ( $source_fields as $source_field ) {
@@ -456,20 +457,17 @@ class Locations {
 					$location_tooltip_field = get_post_meta( $location_id, 'field_' . $source_field['field_label'], true );
 				}
 
-				if ( is_array( $location_tooltip_field ) || is_object( $location_tooltip_field ) ) {
-					continue;
-				}
-
-				$search[]  = '{' . $source_field['field_label'] . '}';
-				$replace[] = $location_tooltip_field;
+				// Arrays and objects are kept, so nested values can be used with dot notation, e.g. {payment.cost}.
+				$fields[ $source_field['field_label'] ] = $location_tooltip_field;
 			}
 		}
 
 		foreach ( $tooltip as &$layout ) {
 			foreach ( $layout as &$field ) {
-				$field = str_replace( $search, $replace, $field );
+				$field = Helper::replace_source_field_tokens( $field, $fields );
 			}
 		}
+		unset( $layout, $field );
 
 		return $tooltip;
 	}

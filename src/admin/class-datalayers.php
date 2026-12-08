@@ -341,6 +341,7 @@ class Datalayers {
 				'type'       => 'text',
 				// translators: %s: source fields.
 				'desc'       => sprintf( __( 'Use the source fields to compose the title of a location. Place the fields in {brackets}. You can use the following fields for this datalayer:<br />%s.', 'openkaarten-base' ), implode( ', ', $source_fields_for_title_mapping ) ) .
+								'<br />' . __( 'Use dot notation for nested values, e.g. {payment.cost}.', 'openkaarten-base' ) .
 								'<br /><span style="color: red;"><strong>' . __( 'Be aware: updating this field will automatically sync all items!', 'openkaarten-base' ) . '</strong></span>',
 				'attributes' => [
 					'required'               => 'required',

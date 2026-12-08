@@ -281,6 +281,10 @@ msgstr ""
 "de velden tussen {haakjes}. U kunt de volgende velden voor deze datalaag "
 "gebruiken: <br />%s."
 
+#: src/admin/class-datalayers.php:344
+msgid "Use dot notation for nested values, e.g. {payment.cost}."
+msgstr "Gebruik puntnotatie voor geneste waarden, bijvoorbeeld {payment.cost}."
+
 #: src/admin/class-datalayers.php:328
 msgid "Be aware: updating this field will automatically sync all items!"
 msgstr ""
