@@ -430,18 +430,11 @@ class Importer {
 			return $title;
 		}
 
-		foreach ( $properties as $key => $value ) {
-			// Skip if it's an array or object.
-			if ( is_array( $value ) || is_object( $value ) ) {
-				continue;
-			}
-
-			$value = is_null( $value ) ? '' : $value;
-
-			$title = str_replace( '{' . $key . '}', $value, $title );
+		if ( is_object( $properties ) ) {
+			$properties = (array) $properties;
 		}
 
-		return $title;
+		return Helper::replace_source_field_tokens( $title, $properties );
 	}
 
 	/**

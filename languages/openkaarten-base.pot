@@ -260,6 +260,10 @@ msgstr ""
 msgid "Use the source fields to compose the title of a location. Place the fields in {brackets}. You can use the following fields for this datalayer:<br />%s."
 msgstr ""
 
+#: src/admin/class-datalayers.php:344
+msgid "Use dot notation for nested values, e.g. {payment.cost}."
+msgstr ""
+
 #: src/admin/class-datalayers.php:328
 msgid "Be aware: updating this field will automatically sync all items!"
 msgstr ""

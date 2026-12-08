@@ -219,4 +219,91 @@ class Helper {
 
 		return $output;
 	}
+
+	/**
+	 * Replace the {field} tokens in a text with the values of the source fields.
+	 *
+	 * A token can point to a nested value with dot notation, to any depth, e.g. {payment.cost}
+	 * or {location.address}. Numeric segments select an item of a list, e.g. {units.0.floor}.
+	 * A token that exactly matches a field name always wins, so field names that contain
+	 * a dot keep working.
+	 *
+	 * Tokens whose (first) field is unknown are left untouched. Tokens that point to a known
+	 * field but to a missing, array or object value are replaced by an empty string.
+	 *
+	 * @param string $text   The text with the tokens.
+	 * @param array  $fields The source field values, keyed by field name.
+	 *
+	 * @return string The text with the tokens replaced.
+	 */
+	public static function replace_source_field_tokens( $text, $fields ) {
+		if ( ! is_string( $text ) || '' === $text || false === strpos( $text, '{' ) || empty( $fields ) ) {
+			return $text;
+		}
+
+		return preg_replace_callback(
+			'/\{([^{}]+)\}/',
+			function ( $matches ) use ( $fields ) {
+				$token = $matches[1];
+
+				if ( array_key_exists( $token, $fields ) ) {
+					return self::format_source_field_value( $fields[ $token ] );
+				}
+
+				$segments = explode( '.', $token );
+				if ( count( $segments ) < 2 || ! array_key_exists( $segments[0], $fields ) ) {
+					return $matches[0];
+				}
+
+				$value = self::get_nested_value( $fields[ $segments[0] ], array_slice( $segments, 1 ) );
+
+				return self::format_source_field_value( $value );
+			},
+			$text
+		);
+	}
+
+	/**
+	 * Get a nested value from an array or object by following a path of keys.
+	 *
+	 * @param mixed    $data The array or object to search in.
+	 * @param string[] $path The keys to follow, from the outside in.
+	 *
+	 * @return mixed|null The value, or null if the path doesn't exist.
+	 */
+	public static function get_nested_value( $data, $path ) {
+		foreach ( $path as $key ) {
+			if ( is_array( $data ) && array_key_exists( $key, $data ) ) {
+				$data = $data[ $key ];
+			} elseif ( is_object( $data ) && property_exists( $data, $key ) ) {
+				$data = $data->{$key};
+			} else {
+				return null;
+			}
+		}
+
+		return $data;
+	}
+
+	/**
+	 * Format a source field value for use in a text.
+	 *
+	 * Booleans become 'true' or 'false', like they are stored on import. Arrays, objects
+	 * and null become an empty string.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return string The formatted value.
+	 */
+	public static function format_source_field_value( $value ) {
+		if ( is_bool( $value ) ) {
+			return $value ? 'true' : 'false';
+		}
+
+		if ( is_scalar( $value ) ) {
+			return (string) $value;
+		}
+
+		return '';
+	}
 }
