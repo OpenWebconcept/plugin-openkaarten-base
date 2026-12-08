@@ -283,7 +283,8 @@ class Openkaarten_Controller extends \WP_REST_Posts_Controller {
 		$id = $request['id'];
 
 		$post = get_post( $id );
-		if ( ! $post ) {
+		if ( ! $post || ! $this->can_read_datalayer( $post ) ) {
+			// The same error for every post that cannot be read, so the endpoint does not reveal which IDs exist.
 			return new \WP_Error( 'rest_post_invalid_id', __( 'Invalid post ID.', 'openkaarten-base' ), [ 'status' => 404 ] );
 		}
 
@@ -301,6 +302,31 @@ class Openkaarten_Controller extends \WP_REST_Posts_Controller {
 		$response = $this->prepare_item_for_response( $post, $request );
 
 		return rest_ensure_response( $response );
+	}
+
+	/**
+	 * Whether the current visitor may read the post as a datalayer.
+	 *
+	 * Only datalayers are served. Anyone may read a published datalayer without a password,
+	 * like the datasets collection shows. Drafts, private and trashed datalayers are only
+	 * served to users who may read them, such as editors previewing a map.
+	 *
+	 * @since NEXT
+	 *
+	 * @param \WP_Post $post The post.
+	 *
+	 * @return bool Whether the post may be read.
+	 */
+	protected function can_read_datalayer( \WP_Post $post ) {
+		if ( 'owc_ok_datalayer' !== $post->post_type ) {
+			return false;
+		}
+
+		if ( 'publish' === $post->post_status && '' === $post->post_password ) {
+			return true;
+		}
+
+		return current_user_can( 'read_post', $post->ID );
 	}
 
 	/**
