@@ -1,7 +1,10 @@
 # Changelog
-## Unreleased
+## v0.4.0
 - Added: nested source field values can be used in the title field mapping and in the tooltip with dot notation, to any depth, e.g. `{payment.cost}` or `{location.address.city}`. Numeric segments select an item of a list, e.g. `{units.0.floor}`. A token that exactly matches a field name still wins, so field names that contain a dot keep working.
-- Changed: a token that points to a list or an object (e.g. `{payment}`) is now replaced by an empty text instead of being shown as-is. Boolean values in the title field mapping are now shown as `true`/`false`, like in the tooltip.
+- Changed: a token that points to a list or an object (e.g. `{payment}`) is now replaced by an empty text instead of being shown as-is. Boolean values in the title field mapping are now shown as `true`/`false`, like in the tooltip. (#89)
+
+## v0.3.6
+- Fixed: a datalayer with a broken URL could not be saved with a new URL, because the import on save still used the old URL. The import now uses the new URL, and failed fetches are skipped. (#88, Thank you @rivanuff)
 
 ## v0.3.5
 - Fixed: the edit screen of a datalayer with a live URL source could time out (504) on slow or large sources. The external URL was requested again for every read of the source fields mapping (once per group row and subfield) plus once more for the map preview. The response is now cached per URL for the current request, the source fields mapping is computed only once per request, and the map preview reuses the same fetch, so the edit screen makes a single external request. (#86, Thank you @richardkorthuis et al)
