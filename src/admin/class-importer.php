@@ -337,7 +337,7 @@ class Importer {
 			// Catch all the fields in brackets from the title fields and replace them with the actual values.
 			$title_fields = $title_field_value;
 			if ( empty( $title_fields ) ) {
-				$title_fields = '{' . array_key_first( $components[0]->getData() ) . '}';
+				$title_fields = '{' . array_key_first( $components[0]->getData() ?? [] ) . '}';
 			}
 
 			// If still empty, look for a title field.
@@ -369,7 +369,7 @@ class Importer {
 				}
 
 				foreach ( $components as $component ) {
-					$properties = $component->getData();
+					$properties = $component->getData() ?? [];
 
 					$title = self::create_title_from_mapping( $properties, $title_fields );
 
