@@ -208,6 +208,59 @@ msgstr ""
 msgid "URL"
 msgstr ""
 
+#: src/admin/class-datalayers.php:191
+msgid "Melvin (NDW)"
+msgstr "Melvin (NDW)"
+
+#: src/admin/class-datalayers.php:276
+msgid "Melvin client ID"
+msgstr "Melvin client-ID"
+
+#: src/admin/class-datalayers.php:279
+msgid "The client ID of your Melvin service account, exactly as issued by NDW. You can request a service account at the NDW service desk."
+msgstr "De client-ID van uw Melvin-serviceaccount, precies zoals uitgegeven door NDW. Een serviceaccount kunt u aanvragen bij de NDW-servicedesk."
+
+#: src/admin/class-datalayers.php:290
+msgid "Melvin client secret"
+msgstr "Melvin client secret"
+
+#: src/admin/class-datalayers.php:293
+msgid "The client secret of your Melvin service account. It is stored and never shown again. Leave empty to keep the current secret."
+msgstr "Het client secret van uw Melvin-serviceaccount. Het wordt opgeslagen en daarna niet meer getoond. Laat leeg om het huidige secret te behouden."
+
+#: src/admin/class-datalayers.php:308
+msgid "Melvin area ID"
+msgstr "Melvin gebieds-ID"
+
+#. translators: %s: link to the public Melvin map.
+#: src/admin/class-datalayers.php:313
+msgid "The number Melvin uses for your area, for example 466 for Hoeksche Waard. This is not the CBS municipality code. To find it, open %s, filter on your municipality and copy the number after \"areas=\" in the address bar. Separate multiple areas with commas."
+msgstr "Het nummer dat Melvin voor uw gebied gebruikt, bijvoorbeeld 466 voor Hoeksche Waard. Dit is niet de CBS-gemeentecode. U vindt het door %s te openen, te filteren op uw gemeente en het nummer achter \"areas=\" in de adresbalk over te nemen. Scheid meerdere gebieden met komma's."
+
+#: src/admin/class-datalayers.php:325
+msgid "Melvin days ahead"
+msgstr "Melvin dagen vooruit"
+
+#: src/admin/class-datalayers.php:328
+msgid "The number of days ahead to show roadworks and events for, starting today. A whole number from 1. The roadworks and events are imported every hour."
+msgstr "Het aantal dagen vooruit waarvoor wegwerkzaamheden en evenementen worden getoond, gerekend vanaf vandaag. Een geheel getal vanaf 1. De wegwerkzaamheden en evenementen worden elk uur geïmporteerd."
+
+#: src/admin/class-melvin.php:73
+msgid "Fill in the Melvin client ID, client secret and area ID."
+msgstr "Vul de Melvin client-ID, het client secret en het gebieds-ID in."
+
+#: src/admin/class-melvin.php:114
+msgid "Can't fetch the situations from Melvin."
+msgstr "De meldingen kunnen niet bij Melvin worden opgehaald."
+
+#: src/admin/class-melvin.php:120
+msgid "Melvin returned an invalid response."
+msgstr "Melvin gaf een ongeldig antwoord."
+
+#: src/admin/class-melvin.php:162
+msgid "Can't log in to Melvin. Check the client ID and client secret, and whether NDW has given this service account access."
+msgstr "Inloggen bij Melvin is niet gelukt. Controleer de client-ID en het client secret, en of NDW dit serviceaccount toegang heeft gegeven."
+
 #: src/admin/class-datalayers.php:185
 msgid "Datalayer File"
 msgstr ""
