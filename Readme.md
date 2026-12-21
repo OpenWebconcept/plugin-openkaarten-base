@@ -71,7 +71,31 @@ You can add a datalayer in the following ways:
 1. Import a file: Select a file to import. The file will be uploaded, the datalayer will be created and the locations will be imported.
 2. Add a URL: Enter a URL to import a file from. The content of the URL will be downloaded, the datalayer will be created and the locations will be imported. You have the option to sync the datalayer. This will import the locations from the URL and update the locations of the datalayer.
 3. Link a live URL: Enter a URL to link a live datalayer. The datalayer will be created. The locations won't be imported. The locations will be shown directly from the source file.
-4. Melvin (NDW): Enter the username and password of a Melvin account that NDW has given API access, and the Melvin area IDs. The published roadworks and events of the coming week are imported from the [Melvin GeoJSON API](https://melvin.ndw.nu) and synced every hour. Personal data (`createdBy`, `lastChangedBy`) and attachments are left out, nested properties are flattened (e.g. `location_road`, `location_city`, `roadAuthority_name`) and the execution periods are summarized in `startDate` and `endDate`.
+4. Melvin (NDW): Show the roadworks and events that road authorities register in [Melvin](https://melvin.ndw.nu/public), the national roadworks registration of NDW. The published roadworks and events of the coming days are imported and synced every hour. Fill in:
+   - **Melvin client ID** and **Melvin client secret**: the credentials of your Melvin service account, exactly as issued by NDW. You can request a service account at the NDW service desk. The secret is stored and never shown again; leave the field empty to keep the current secret.
+   - **Melvin area ID**: the number Melvin uses for your area, for example `466` for Hoeksche Waard. This is not the CBS municipality code. To find it, open [melvin.ndw.nu/public](https://melvin.ndw.nu/public), filter on your municipality and copy the number after `areas=` in the address bar. Separate multiple areas with commas.
+   - **Melvin days ahead**: the number of days ahead to show roadworks and events for, starting today. A whole number from 1, the default is 7.
+
+   Every roadwork or event becomes a point on the map with the fields below, which you can use in the title, the tooltip and the markers. All other data from Melvin, such as the names and contact details of staff and contractors, remarks and attachments, is not imported.
+
+   A new Melvin datalayer starts with an orange marker with the `Werkzaamheden` icon and a tooltip with the title, the period, the addition, the traffic impact and a button to its page on Melvin. A tooltip row without a value is not shown. You can change all of this in the datalayer.
+
+   | Field | Content |
+   |---|---|
+   | `title` | The event name, otherwise the street and city |
+   | `displayId` | The Melvin number, e.g. `M513555` |
+   | `addition` | Short description entered by the road authority (often empty) |
+   | `eventName`, `eventType` | Only filled for events |
+   | `activityType` | `WORK`, `EVENT` or `WATERWAY` |
+   | `workType`, `workObject` | Kind of work, e.g. `CABLES`, `MAINTENANCE`, `SEWERAGE` |
+   | `impact`, `delay` | Expected hindrance and delay, e.g. `LITTLE`, `LESS_5_MIN` |
+   | `impactDescription` | The traffic impact in Dutch, e.g. `Weg dicht in beide richtingen`, or the text the road authority typed in. Empty when there is none |
+   | `location_road`, `location_city`, `location_district` | Where it takes place |
+   | `roadAuthority_name` | The road authority that registered it |
+   | `startDate`, `endDate` | First start and last end of all periods, in the date and time format of the site. `endDate` is empty when the end is not known yet |
+   | `period` | The start and end date as one Dutch text: `Van … tot …`, or `Vanaf …` when the end is not known yet |
+   | `url`, `urlDescription` | Link to more information, when the road authority added one |
+   | `melvinUrl` | Link to the page of the roadwork or event on the public map of Melvin. Empty for roadworks that Melvin takes over from other sources |
 
 ### GeoJSON specifications ###
 GeoJSON is the preferred format for importing datalayers.
