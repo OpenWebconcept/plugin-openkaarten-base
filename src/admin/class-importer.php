@@ -300,7 +300,8 @@ class Importer {
 	 * @return bool
 	 */
 	public static function import_locations( $post_id, $title_field_value, $override_datalayer_url = '' ) {
-		$data = Datalayers::get_datalayer_data( $post_id, get_post_meta( $post_id, 'datalayer_type', true ), $override_datalayer_url );
+		$datalayer_type = get_post_meta( $post_id, 'datalayer_type', true );
+		$data           = Datalayers::get_datalayer_data( $post_id, $datalayer_type, $override_datalayer_url );
 
 		// Keep the existing locations when the source can't be fetched.
 		if ( is_wp_error( $data ) ) {
@@ -331,14 +332,15 @@ class Importer {
 				$title_fields = '{title}';
 			}
 
-			// Remove the current locations even when the source is now empty, so ended items don't linger.
-			global $wpdb;
+			// Melvin has no situations when all roadworks have ended, so the locations are removed then. An empty file or URL more likely means a broken source.
+			if ( count( $components ) || 'melvin' === $datalayer_type ) {
+				global $wpdb;
 
-			// Create a custom query to get the location ID's, where the location_datalayer_id is equal to the post ID.
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom query is required here.
-			$locations = $wpdb->get_results(
-				$wpdb->prepare(
-					"SELECT p.ID FROM {$wpdb->posts} p
+				// Create a custom query to get the location ID's, where the location_datalayer_id is equal to the post ID.
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom query is required here.
+				$locations = $wpdb->get_results(
+					$wpdb->prepare(
+						"SELECT p.ID FROM {$wpdb->posts} p
 			LEFT JOIN {$wpdb->postmeta} pm ON p.ID = pm.post_id
 			LEFT JOIN {$wpdb->postmeta} pm2 ON p.ID = pm2.post_id
             WHERE p.post_type = 'owc_ok_location'
@@ -346,44 +348,45 @@ class Importer {
               AND pm2.meta_key = 'location_datalayer_id'
               AND pm2.meta_value = %s
             ORDER BY p.post_title ASC",
-					$post_id
-				)
-			);
+						$post_id
+					)
+				);
 
-			foreach ( $locations as $location ) {
-				wp_delete_post( $location->ID, true );
-			}
-
-			foreach ( $components as $component ) {
-				$properties = $component->getData();
-
-				$title = self::create_title_from_mapping( $properties, $title_fields );
-
-				$location    = [
-					'post_title'  => $title,
-					'post_type'   => 'owc_ok_location',
-					'post_status' => 'publish',
-				];
-				$location_id = wp_insert_post( $location );
-
-				update_post_meta( $location_id, 'location_datalayer_id', $post_id );
-
-				foreach ( $properties as $key => $value ) {
-					// Save true and false as text, so you can use it in customizing the markers.
-					if ( is_bool( $value ) ) {
-						$value = $value ? 'true' : 'false';
-					}
-
-					update_post_meta( $location_id, 'field_' . $key, $value );
+				foreach ( $locations as $location ) {
+					wp_delete_post( $location->ID, true );
 				}
 
-				$geometry = self::process_geometry( $component );
+				foreach ( $components as $component ) {
+					$properties = $component->getData();
 
-				update_post_meta( $location_id, 'geometry', wp_slash( $geometry ) );
+					$title = self::create_title_from_mapping( $properties, $title_fields );
+
+					$location    = [
+						'post_title'  => $title,
+						'post_type'   => 'owc_ok_location',
+						'post_status' => 'publish',
+					];
+					$location_id = wp_insert_post( $location );
+
+					update_post_meta( $location_id, 'location_datalayer_id', $post_id );
+
+					foreach ( $properties as $key => $value ) {
+						// Save true and false as text, so you can use it in customizing the markers.
+						if ( is_bool( $value ) ) {
+							$value = $value ? 'true' : 'false';
+						}
+
+						update_post_meta( $location_id, 'field_' . $key, $value );
+					}
+
+					$geometry = self::process_geometry( $component );
+
+					update_post_meta( $location_id, 'geometry', wp_slash( $geometry ) );
+				}
+
+				// Set date of last import.
+				update_post_meta( $post_id, 'datalayer_last_import', current_time( 'mysql' ) );
 			}
-
-			// Set date of last import.
-			update_post_meta( $post_id, 'datalayer_last_import', current_time( 'mysql' ) );
 		} catch ( IOException $e ) {
 			// Add error message via admin notice.
 			add_action(
@@ -498,29 +501,16 @@ class Importer {
 	 * @return void
 	 */
 	public static function sync_datalayer_locations() {
-		// Get all datalayers which are of type melvin, or of type url and of url type import.
+		// Get all datalayers which are of type melvin or url.
 		$args = [
 			'post_type'      => 'owc_ok_datalayer',
 			'posts_per_page' => -1,
 			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- We need to query on meta values.
 			'meta_query'     => [
-				'relation' => 'OR',
 				[
 					'key'     => 'datalayer_type',
-					'value'   => 'melvin',
-					'compare' => '=',
-				],
-				[
-					[
-						'key'     => 'datalayer_url_type',
-						'value'   => 'live',
-						'compare' => '!=',
-					],
-					[
-						'key'     => 'datalayer_type',
-						'value'   => 'url',
-						'compare' => '=',
-					],
+					'value'   => [ 'melvin', 'url' ],
+					'compare' => 'IN',
 				],
 			],
 		];
@@ -528,6 +518,11 @@ class Importer {
 		$datalayers = get_posts( $args );
 
 		foreach ( $datalayers as $datalayer ) {
+			// A URL datalayer is only synced when its URL type is set and is not live.
+			if ( 'url' === get_post_meta( $datalayer->ID, 'datalayer_type', true ) && in_array( get_post_meta( $datalayer->ID, 'datalayer_url_type', true ), [ '', 'live' ], true ) ) {
+				continue;
+			}
+
 			$title_field_value = get_post_meta( $datalayer->ID, 'title_field_mapping', true );
 			self::import_locations( $datalayer->ID, $title_field_value );
 		}

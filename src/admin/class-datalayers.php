@@ -273,10 +273,10 @@ class Datalayers {
 
 		$cmb->add_field(
 			[
-				'name'       => __( 'Melvin username', 'openkaarten-base' ),
-				'id'         => 'melvin_username',
+				'name'       => __( 'Melvin client ID', 'openkaarten-base' ),
+				'id'         => 'melvin_client_id',
 				'type'       => 'text',
-				'desc'       => __( 'A Melvin account that NDW has given API access. The situations of the coming week are imported every hour.', 'openkaarten-base' ),
+				'desc'       => __( 'The client ID of your Melvin service account, exactly as issued by NDW. You can request a service account at the NDW service desk.', 'openkaarten-base' ),
 				'attributes' => [
 					'autocomplete'           => 'off',
 					'data-conditional-id'    => 'datalayer_type',
@@ -287,13 +287,13 @@ class Datalayers {
 
 		$cmb->add_field(
 			[
-				'name'            => __( 'Melvin password', 'openkaarten-base' ),
-				'id'              => 'melvin_password',
+				'name'            => __( 'Melvin client secret', 'openkaarten-base' ),
+				'id'              => 'melvin_client_secret',
 				'type'            => 'text',
-				'desc'            => __( 'Leave empty to keep the current password.', 'openkaarten-base' ),
-				// Never print the stored password back into the form.
+				'desc'            => __( 'The client secret of your Melvin service account. It is stored and never shown again. Leave empty to keep the current secret.', 'openkaarten-base' ),
+				// Never print the stored secret back into the form.
 				'escape_cb'       => '__return_empty_string',
-				'sanitization_cb' => [ 'Openkaarten_Base_Plugin\Admin\Datalayers', 'sanitize_melvin_password' ],
+				'sanitization_cb' => [ 'Openkaarten_Base_Plugin\Admin\Datalayers', 'sanitize_melvin_client_secret' ],
 				'attributes'      => [
 					'type'                   => 'password',
 					'autocomplete'           => 'new-password',
@@ -305,11 +305,32 @@ class Datalayers {
 
 		$cmb->add_field(
 			[
-				'name'       => __( 'Melvin area IDs', 'openkaarten-base' ),
+				'name'       => __( 'Melvin area ID', 'openkaarten-base' ),
 				'id'         => 'melvin_area_ids',
 				'type'       => 'text',
-				'desc'       => __( 'Comma-separated Melvin area IDs, for example 443 for the province of Zuid-Holland.', 'openkaarten-base' ),
+				'desc'       => sprintf(
+					/* translators: %s: link to the public Melvin map. */
+					__( 'The number Melvin uses for your area, for example 466 for Hoeksche Waard. This is not the CBS municipality code. To find it, open %s, filter on your municipality and copy the number after "areas=" in the address bar. Separate multiple areas with commas.', 'openkaarten-base' ),
+					'<a href="https://melvin.ndw.nu/public" target="_blank" rel="noopener">melvin.ndw.nu/public</a>'
+				),
 				'attributes' => [
+					'data-conditional-id'    => 'datalayer_type',
+					'data-conditional-value' => 'melvin',
+				],
+			]
+		);
+
+		$cmb->add_field(
+			[
+				'name'       => __( 'Melvin days ahead', 'openkaarten-base' ),
+				'id'         => 'melvin_days',
+				'type'       => 'text',
+				'desc'       => __( 'The number of days ahead to show roadworks and events for, starting today. A whole number from 1. The roadworks and events are imported every hour.', 'openkaarten-base' ),
+				'default'    => Melvin::DEFAULT_DAYS,
+				'attributes' => [
+					'type'                   => 'number',
+					'min'                    => 1,
+					'step'                   => 1,
 					'data-conditional-id'    => 'datalayer_type',
 					'data-conditional-value' => 'melvin',
 				],
@@ -998,14 +1019,13 @@ class Datalayers {
 	 */
 	private static function has_datalayer_source( $object_id ) {
 		switch ( self::$datalayer_type ) {
-			case 'fileinput':
-				return ! empty( get_post_meta( $object_id, 'datalayer_file', true ) );
 			case 'url':
 				return ! empty( get_post_meta( $object_id, 'datalayer_url', true ) );
 			case 'melvin':
 				return ! empty( get_post_meta( $object_id, 'melvin_area_ids', true ) );
+			case 'fileinput':
 			default:
-				return false;
+				return ! empty( get_post_meta( $object_id, 'datalayer_file', true ) );
 		}
 	}
 
@@ -1063,10 +1083,24 @@ class Datalayers {
 			return [];
 		}
 
+		// Melvin always has the same fields, also when it has no situations at the moment.
+		if ( 'melvin' === self::$datalayer_type ) {
+			return array_map(
+				function ( $field ) {
+					return [
+						'field_label'         => $field,
+						'field_display_label' => $field,
+						'field_show'          => in_array( $field, Melvin::CARD_FIELDS, true ) ? 'on' : false,
+					];
+				},
+				Melvin::FIELDS
+			);
+		}
+
 		try {
 			$data = geoPHP::load( $file_contents );
 
-			if ( ! $data->getComponents() && ! $data->getComponents()[0] ) {
+			if ( empty( $data->getComponents() ) ) {
 				return $value;
 			}
 
@@ -1221,7 +1255,7 @@ class Datalayers {
 	}
 
 	/**
-	 * Keep the stored Melvin password when the field is submitted empty, since the form never shows it.
+	 * Keep the stored Melvin client secret when the field is submitted empty, since the form never shows it.
 	 *
 	 * @param string      $value The submitted value.
 	 * @param array       $field_args The field arguments.
@@ -1229,9 +1263,15 @@ class Datalayers {
 	 *
 	 * @return string
 	 */
-	public static function sanitize_melvin_password( $value, $field_args, $field ) {
-		if ( '' === (string) $value ) {
-			return get_post_meta( $field->object_id, 'melvin_password', true );
+	public static function sanitize_melvin_client_secret( $value, $field_args, $field ) {
+		$value = trim( (string) $value );
+
+		// The field is also submitted, hidden, for the other datalayer types, where a password manager may have filled it in.
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- CMB2 verifies the nonce before it sanitizes the fields.
+		$is_melvin = isset( $_POST['datalayer_type'] ) && 'melvin' === sanitize_text_field( wp_unslash( $_POST['datalayer_type'] ) );
+
+		if ( '' === $value || ! $is_melvin ) {
+			return get_post_meta( $field->object_id, 'melvin_client_secret', true );
 		}
 
 		return $value;
@@ -1335,6 +1375,10 @@ class Datalayers {
 			return $data;
 		}
 
+		if ( 'melvin' === $datalayer_type ) {
+			return Melvin::FIELDS;
+		}
+
 		$source_fields = [];
 
 		// Check if data is valid GeoJSON and if we can parse it. If not, a IOException will be thrown.
@@ -1400,6 +1444,13 @@ class Datalayers {
 	 * @return void
 	 */
 	public static function cmb2_save_datalayer_fields( $object_id, $cmb_id, $updated, $cmb ) {
+		// Melvin always has the same fields, so a new Melvin datalayer starts with a tooltip and marker. The source fields are stored once the setup is done; after that an emptied tooltip stays empty.
+		if ( 'datalayer_metabox' === $cmb_id && 'melvin' === get_post_meta( $object_id, 'datalayer_type', true ) && ! metadata_exists( 'post', $object_id, 'source_fields' ) ) {
+			add_post_meta( $object_id, 'tooltip', Melvin::DEFAULT_TOOLTIP, true );
+			add_post_meta( $object_id, 'default_marker_color', Melvin::DEFAULT_MARKER_COLOR, true );
+			add_post_meta( $object_id, 'default_marker_icon', Melvin::DEFAULT_MARKER_ICON, true );
+		}
+
 		if ( 'field_mapping_metabox' === $cmb_id ) {
 			$source_fields = $cmb->get_field( 'source_fields' )->value();
 
