@@ -516,6 +516,11 @@ class Datalayers {
 								'name' => __( 'Button URL', 'openkaarten-base' ),
 								'id'   => 'button_url',
 							],
+							[
+								'type' => 'checkbox',
+								'name' => __( 'Open in new tab', 'openkaarten-base' ),
+								'id'   => 'button_new_tab',
+							],
 						],
 					],
 				],
