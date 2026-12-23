@@ -459,6 +459,11 @@ class Locations {
 		}
 
 		foreach ( $tooltip as &$layout ) {
+			// Hide the button when its URL depends on a source field without a value, so it never links to a broken URL.
+			if ( 'button' === ( $layout['layout'] ?? '' ) && Helper::has_empty_source_field_token( $layout['button_url'] ?? '', $fields ) ) {
+				$layout['button_url'] = '';
+			}
+
 			foreach ( $layout as &$field ) {
 				$field = Helper::replace_source_field_tokens( $field, $fields );
 			}
