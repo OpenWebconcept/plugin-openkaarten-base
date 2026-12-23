@@ -1,4 +1,7 @@
 # Changelog
+## Unreleased
+- Added: a Melvin (NDW) datalayer type, which shows the published roadworks and events of an area for the coming days. Fill in the client ID and client secret of a Melvin service account issued by NDW, the Melvin area ID and the number of days ahead. The locations are synced every hour. Only a fixed set of fields is imported: names and contact details of staff and contractors, remarks and attachments from Melvin are left out. A new Melvin datalayer starts with an orange roadworks marker and a tooltip with the title, period, addition and traffic impact. See the Readme for the fields. (#83)
+
 ## v0.4.0
 - Added: nested source field values can be used in the title field mapping and in the tooltip with dot notation, to any depth, e.g. `{payment.cost}` or `{location.address.city}`. Numeric segments select an item of a list, e.g. `{units.0.floor}`. A token that exactly matches a field name still wins, so field names that contain a dot keep working.
 - Changed: a token that points to a list or an object (e.g. `{payment}`) is now replaced by an empty text instead of being shown as-is. Boolean values in the title field mapping are now shown as `true`/`false`, like in the tooltip. (#89)
