@@ -244,23 +244,60 @@ class Helper {
 		return preg_replace_callback(
 			'/\{([^{}]+)\}/',
 			function ( $matches ) use ( $fields ) {
-				$token = $matches[1];
-
-				if ( array_key_exists( $token, $fields ) ) {
-					return self::format_source_field_value( $fields[ $token ] );
-				}
-
-				$segments = explode( '.', $token );
-				if ( count( $segments ) < 2 || ! array_key_exists( $segments[0], $fields ) ) {
-					return $matches[0];
-				}
-
-				$value = self::get_nested_value( $fields[ $segments[0] ], array_slice( $segments, 1 ) );
-
-				return self::format_source_field_value( $value );
+				return self::resolve_source_field_token( $matches[1], $fields ) ?? $matches[0];
 			},
 			$text
 		);
+	}
+
+	/**
+	 * Check whether a text has a source field token that does not resolve to a value.
+	 *
+	 * A token counts as empty when its (first) field is unknown, for example because
+	 * the field is not set to show, or when it resolves to an empty string.
+	 *
+	 * @param string $text   The text with the tokens.
+	 * @param array  $fields The source field values, keyed by field name.
+	 *
+	 * @return bool True if at least one token is empty, false otherwise.
+	 */
+	public static function has_empty_source_field_token( $text, $fields ) {
+		if ( ! is_string( $text ) || ! preg_match_all( '/\{([^{}]+)\}/', $text, $matches ) ) {
+			return false;
+		}
+
+		foreach ( $matches[1] as $token ) {
+			$value = self::resolve_source_field_token( $token, is_array( $fields ) ? $fields : [] );
+
+			if ( null === $value || '' === trim( $value ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Resolve a single source field token to its formatted value.
+	 *
+	 * @param string $token  The token, without braces, e.g. 'slug' or 'payment.cost'.
+	 * @param array  $fields The source field values, keyed by field name.
+	 *
+	 * @return string|null The formatted value, or null if the (first) field is unknown.
+	 */
+	public static function resolve_source_field_token( $token, $fields ) {
+		if ( array_key_exists( $token, $fields ) ) {
+			return self::format_source_field_value( $fields[ $token ] );
+		}
+
+		$segments = explode( '.', $token );
+		if ( count( $segments ) < 2 || ! array_key_exists( $segments[0], $fields ) ) {
+			return null;
+		}
+
+		$value = self::get_nested_value( $fields[ $segments[0] ], array_slice( $segments, 1 ) );
+
+		return self::format_source_field_value( $value );
 	}
 
 	/**
