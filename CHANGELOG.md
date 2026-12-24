@@ -1,4 +1,8 @@
 # Changelog
+## v0.5.0
+- Added: an "Open in new tab" option on the button of the datalayer tooltip. The setting is passed to the frontend with the other tooltip fields. Existing buttons keep opening in the same tab.
+- Changed: the tooltip button is hidden when its URL contains a source field token without a value, e.g. `https://example.com/news/{slug}` for a location without a slug, or a token for a field that is not set to show. It used to link to an incomplete URL or to the literal token. The URL is now returned empty, so the frontend hides the button.
+
 ## v0.4.2
 - Fixed: customizing markers on a field with numeric values (e.g. an id) didn't work for datalayers with a live URL source, so all locations kept the default marker. Numbers are now matched to the field value of the marker. (#93)
 
