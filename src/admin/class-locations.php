@@ -285,11 +285,6 @@ class Locations {
 					// Check the url type if it is live or import.
 					if ( 'live' === $datalayer_url_type ) {
 						$location_marker_field = $location_data[ $marker_field ];
-
-						// Turn boolean values into strings.
-						if ( is_bool( $location_marker_field ) ) {
-							$location_marker_field = $location_marker_field ? 'true' : 'false';
-						}
 					} else {
 						$location_marker_field = $location_data['properties'][ $marker_field ];
 					}
@@ -302,7 +297,8 @@ class Locations {
 					$location_marker_field = get_post_meta( $location_id, $prefix . $marker_field, true );
 				}
 
-				if ( isset( $marker_data['field_value'] ) && $location_marker_field === $marker_data['field_value'] ) {
+				// The field value is always saved as text, while live sources can contain numbers and booleans.
+				if ( isset( $marker_data['field_value'] ) && Helper::format_source_field_value( $location_marker_field ) === $marker_data['field_value'] ) {
 					if ( ! empty( $marker_data['marker_color_custom'] ) ) {
 						$color = $marker_data['marker_color_custom'];
 					} elseif ( ! empty( $marker_data['marker_color'] ) ) {
