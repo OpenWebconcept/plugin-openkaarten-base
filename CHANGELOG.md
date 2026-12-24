@@ -1,4 +1,7 @@
 # Changelog
+## v0.4.2
+- Fixed: customizing markers on a field with numeric values (e.g. an id) didn't work for datalayers with a live URL source, so all locations kept the default marker. Numbers are now matched to the field value of the marker. (#93)
+
 ## v0.4.1
 - Fixed: the import could fail on a source with features without properties (`"properties": null`, which GeoJSON allows). Such features are now imported without fields. (#91)
 
